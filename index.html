@@ -50,6 +50,21 @@ header .sp{flex:1}
 .lang b{font-weight:600}.lang span{font-size:12px;color:var(--muted)}
 .lang[aria-checked=true]{background:var(--red);border-color:var(--red);color:#fff}
 .lang[aria-checked=true] span{color:rgba(255,255,255,.8)}
+.lang.all{gap:6px;color:var(--blue);border-color:var(--blue)}
+.lang.all svg{width:20px;height:20px}
+#langDlg{padding:0;width:min(420px,94vw);height:min(640px,84vh);display:none;flex-direction:column}
+#langDlg[open]{display:flex}
+#langDlg .top{display:flex;gap:10px;align-items:center;padding:16px 16px 10px;border-bottom:1px solid var(--line)}
+#langDlg .top input{margin:0;flex:1}
+#langList{flex:1;overflow-y:auto;padding:6px 8px calc(10px + env(safe-area-inset-bottom))}
+.opt{width:100%;display:flex;align-items:center;gap:10px;text-align:start;font:inherit;border:0;background:transparent;
+  color:var(--ink);padding:10px 12px;min-height:52px;border-radius:12px}
+.opt:active,.opt:hover{background:var(--paper)}
+.opt b{font-weight:600}.opt span{color:var(--muted);font-size:14px;flex:1}
+.opt code{font:12px/1 ui-monospace,Menlo,monospace;color:var(--muted)}
+.opt[aria-selected=true]{background:var(--paper)}
+.opt[aria-selected=true] b::after{content:"  ✓";color:var(--red)}
+.none{color:var(--muted);text-align:center;padding:24px}
 .sheet{flex:1;display:flex;flex-direction:column;margin:2px 14px 0;background:var(--paper);
   border:1px solid var(--line);border-radius:18px;overflow:hidden}
 textarea{flex:1;width:100%;border:0;outline:0;resize:none;background:transparent;color:var(--ink);
@@ -135,6 +150,10 @@ dialog input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px
   <input id="mailTo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@gmail.com">
   <div class="row"><button type="button" id="mNo">Cancel</button><button type="submit" class="go">Open Gmail</button></div>
 </form></dialog>
+<dialog id="langDlg">
+  <div class="top"><input id="langSearch" type="search" placeholder="Search languages" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="lClose" style="background:transparent">Done</button></div>
+  <div id="langList" role="listbox" aria-label="All languages"></div>
+</dialog>
 <dialog id="confirm"><p>Clear the whole transcript?</p>
   <div class="row"><button id="cNo">Cancel</button><button class="danger" id="cYes">Clear</button></div></dialog>
 
@@ -144,47 +163,121 @@ const $ = id => document.getElementById(id);
 const ta = $('text'), live = $('live'), statusEl = $('status'), micBtn = $('mic'), romanEl = $('roman');
 
 // ----- languages -----
+// spaced:false = words are not separated by spaces; rtl = right-to-left script
 const LANGS = [
-  { code:'en-US', name:'English',  en:'English',  spaced:true,  hint:'Tap the red button and start speaking.' },
-  { code:'es-ES', name:'Español',  en:'Spanish',  spaced:true,  hint:'Toca el botón rojo y empieza a hablar.' },
-  { code:'zh-CN', name:'中文',      en:'Chinese',  spaced:false, hint:'点击红色按钮，开始说话。' },
-  { code:'fr-FR', name:'Français', en:'French',   spaced:true,  hint:'Appuyez sur le bouton rouge et parlez.' },
-  { code:'ko-KR', name:'한국어',     en:'Korean',   spaced:true,  hint:'빨간 버튼을 누르고 말하세요.' },
-  { code:'ja-JP', name:'日本語',     en:'Japanese', spaced:false, hint:'赤いボタンを押して話してください。' }
+  { code:'en-US', name:'English (US)', en:'English (US)',  hint:'Tap the red button and start speaking.' },
+  { code:'es-ES', name:'Español',  en:'Spanish',  hint:'Toca el botón rojo y empieza a hablar.' },
+  { code:'zh-CN', name:'中文',      en:'Chinese (Mandarin, Simplified)', spaced:false, hint:'点击红色按钮，开始说话。' },
+  { code:'fr-FR', name:'Français', en:'French',   hint:'Appuyez sur le bouton rouge et parlez.' },
+  { code:'ko-KR', name:'한국어',     en:'Korean',   hint:'빨간 버튼을 누르고 말하세요.' },
+  { code:'ja-JP', name:'日本語',     en:'Japanese', spaced:false, hint:'赤いボタンを押して話してください。' },
+  { code:'en-GB', name:'English (UK)', en:'English (UK)', hint:'Tap the red button and start speaking.' },
+  { code:'en-AU', name:'English (Australia)', en:'English (Australia)', hint:'Tap the red button and start speaking.' },
+  { code:'en-IN', name:'English (India)', en:'English (India)', hint:'Tap the red button and start speaking.' },
+  { code:'es-MX', name:'Español (México)', en:'Spanish (Mexico)', hint:'Toca el botón rojo y empieza a hablar.' },
+  { code:'es-US', name:'Español (EE. UU.)', en:'Spanish (US)', hint:'Toca el botón rojo y empieza a hablar.' },
+  { code:'zh-TW', name:'中文（台灣）', en:'Chinese (Mandarin, Traditional)', spaced:false, hint:'點擊紅色按鈕，開始說話。' },
+  { code:'zh-HK', name:'粵語', en:'Cantonese', spaced:false, hint:'撳紅色掣，開始講嘢。' },
+  { code:'fr-CA', name:'Français (Canada)', en:'French (Canada)', hint:'Appuyez sur le bouton rouge et parlez.' },
+  { code:'de-DE', name:'Deutsch', en:'German', hint:'Tippe auf den roten Knopf und sprich.' },
+  { code:'it-IT', name:'Italiano', en:'Italian', hint:'Tocca il pulsante rosso e parla.' },
+  { code:'pt-BR', name:'Português (Brasil)', en:'Portuguese (Brazil)', hint:'Toque no botão vermelho e fale.' },
+  { code:'pt-PT', name:'Português (Portugal)', en:'Portuguese (Portugal)', hint:'Toque no botão vermelho e fale.' },
+  { code:'ru-RU', name:'Русский', en:'Russian', hint:'Нажмите красную кнопку и говорите.' },
+  { code:'uk-UA', name:'Українська', en:'Ukrainian', hint:'Натисніть червону кнопку й говоріть.' },
+  { code:'ar-SA', name:'العربية', en:'Arabic', rtl:true, hint:'اضغط على الزر الأحمر وابدأ الكلام.' },
+  { code:'he-IL', name:'עברית', en:'Hebrew', rtl:true, hint:'הקישו על הכפתור האדום ודברו.' },
+  { code:'hi-IN', name:'हिन्दी', en:'Hindi', hint:'लाल बटन दबाएँ और बोलें।' },
+  { code:'vi-VN', name:'Tiếng Việt', en:'Vietnamese', hint:'Nhấn nút đỏ và bắt đầu nói.' },
+  { code:'th-TH', name:'ไทย', en:'Thai', spaced:false, hint:'แตะปุ่มสีแดงแล้วเริ่มพูด' },
+  { code:'id-ID', name:'Bahasa Indonesia', en:'Indonesian', hint:'Ketuk tombol merah lalu mulai bicara.' },
+  { code:'ms-MY', name:'Bahasa Melayu', en:'Malay', hint:'Ketik butang merah dan mula bercakap.' },
+  { code:'tr-TR', name:'Türkçe', en:'Turkish', hint:'Kırmızı düğmeye dokunun ve konuşun.' },
+  { code:'nl-NL', name:'Nederlands', en:'Dutch', hint:'Tik op de rode knop en begin te praten.' },
+  { code:'pl-PL', name:'Polski', en:'Polish', hint:'Naciśnij czerwony przycisk i mów.' },
+  { code:'sv-SE', name:'Svenska', en:'Swedish', hint:'Tryck på den röda knappen och prata.' },
+  { code:'da-DK', name:'Dansk', en:'Danish', hint:'Tryk på den røde knap og tal.' },
+  { code:'nb-NO', name:'Norsk', en:'Norwegian', hint:'Trykk på den røde knappen og snakk.' },
+  { code:'fi-FI', name:'Suomi', en:'Finnish', hint:'Napauta punaista painiketta ja puhu.' },
+  { code:'el-GR', name:'Ελληνικά', en:'Greek', hint:'Πατήστε το κόκκινο κουμπί και μιλήστε.' },
+  { code:'cs-CZ', name:'Čeština', en:'Czech', hint:'Klepněte na červené tlačítko a mluvte.' },
+  { code:'sk-SK', name:'Slovenčina', en:'Slovak', hint:'Ťuknite na červené tlačidlo a hovorte.' },
+  { code:'hu-HU', name:'Magyar', en:'Hungarian', hint:'Koppints a piros gombra, és beszélj.' },
+  { code:'ro-RO', name:'Română', en:'Romanian', hint:'Atingeți butonul roșu și vorbiți.' },
+  { code:'hr-HR', name:'Hrvatski', en:'Croatian', hint:'Dodirnite crveni gumb i govorite.' },
+  { code:'ca-ES', name:'Català', en:'Catalan', hint:'Toca el botó vermell i parla.' }
 ];
+const byCode = c => LANGS.find(l => l.code === c);
 const store = {
   get(k, d=''){ try { return localStorage.getItem(k) ?? d; } catch { return d; } },
   set(k, v){ try { localStorage.setItem(k, v); } catch {} }
 };
-const TEXT_KEY='transcribe-text', LANG_KEY='transcribe-lang', MAIL_KEY='transcribe-mailto';
+const TEXT_KEY='transcribe-text', LANG_KEY='transcribe-lang', MAIL_KEY='transcribe-mailto', ROW_KEY='transcribe-row';
 // carry over text from the earlier Korean-only version
 if (!store.get(TEXT_KEY) && store.get('ko-transcriber-text')) store.set(TEXT_KEY, store.get('ko-transcriber-text'));
 if (!store.get(MAIL_KEY) && store.get('ko-transcriber-mailto')) store.set(MAIL_KEY, store.get('ko-transcriber-mailto'));
 
-let lang = LANGS.find(l => l.code === store.get(LANG_KEY)) || LANGS[0];
+let lang = byCode(store.get(LANG_KEY)) || LANGS[0];
 
-$('langs').innerHTML = LANGS.map(l =>
-  `<button class="lang" role="radio" data-code="${l.code}" aria-checked="false"><b>${l.name}</b>${l.name!==l.en?`<span>${l.en}</span>`:''}</button>`
-).join('');
+// The tab row: your languages (the six defaults plus any you pick from "All"), newest first, up to 10.
+const DEFAULT_ROW = ['en-US','es-ES','zh-CN','fr-FR','ko-KR','ja-JP'];
+let row;
+try { row = JSON.parse(store.get(ROW_KEY)) } catch {}
+row = (Array.isArray(row) ? row : DEFAULT_ROW).filter(byCode);
+if (!row.length) row = DEFAULT_ROW.slice();
+const short = l => l.name.replace(/\s*[(（].*$/, '');
+function renderRow(){
+  const tag = l => { const s = l.code.split('-')[1]; return l.name !== short(l) ? s : (l.name !== l.en.replace(/ \(.*/, '') ? l.en.replace(/ \(.*/, '') : ''); };
+  $('langs').innerHTML =
+    `<button class="lang all" id="allBtn" aria-label="All languages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><b>All</b></button>` +
+    row.map(c => { const l = byCode(c), t = tag(l);
+      return `<button class="lang" role="radio" data-code="${l.code}" aria-checked="${l === lang}"><b>${short(l)}</b>${t ? `<span>${t}</span>` : ''}</button>`;
+    }).join('');
+}
 $('langs').addEventListener('click', e => {
+  if (e.target.closest('#allBtn')) return openPicker();
   const b = e.target.closest('.lang'); if (!b) return;
-  setLang(LANGS.find(l => l.code === b.dataset.code), true);
+  setLang(byCode(b.dataset.code), true);
 });
 function setLang(l, user){
   const changed = l !== lang; lang = l; store.set(LANG_KEY, l.code);
-  for (const b of document.querySelectorAll('.lang')) b.setAttribute('aria-checked', b.dataset.code === l.code);
+  if (!row.includes(l.code)){ row.unshift(l.code); row = row.slice(0, 10); store.set(ROW_KEY, JSON.stringify(row)); renderRow(); }
+  for (const b of document.querySelectorAll('.lang[data-code]')) b.setAttribute('aria-checked', b.dataset.code === l.code);
   document.documentElement.lang = l.code.slice(0,2);
-  ta.lang = l.code;
-  ta.placeholder = l.hint + '\n\nYou can also type, or use the 🎤 key on your keyboard.';
+  ta.lang = l.code; ta.dir = live.dir = l.rtl ? 'rtl' : 'auto';
+  ta.placeholder = l.hint + '\n\n' + (l.code.startsWith('en') ? '' : 'Tap the red button and start speaking.\n') + 'You can also type, or use the 🎤 key on your keyboard.';
   $('sub').textContent = l.en + ' · ' + l.code;
   const ko = l.code === 'ko-KR';
   $('romanBtn').hidden = !ko;
   if (!ko && document.body.classList.contains('show-roman')) $('romanBtn').click();
+  document.querySelector('.lang[aria-checked=true]')?.scrollIntoView({ inline:'nearest', block:'nearest' });
   if (user && changed){
     toast(l.name);
     if (want){ restarting = true; rec && rec.stop(); }   // restart listening in the new language
   }
 }
+
+// ----- "All languages" picker -----
+const fold = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function renderList(){
+  const q = fold($('langSearch').value.trim());
+  const list = LANGS.filter(l => !q || fold(l.name + ' ' + l.en + ' ' + l.code).includes(q))
+    .sort((a, b) => a.en.localeCompare(b.en));
+  $('langList').innerHTML = list.length
+    ? list.map(l => `<button class="opt" role="option" data-code="${l.code}" aria-selected="${l === lang}"><b>${l.name}</b><span>${l.name === l.en ? '' : l.en}</span><code>${l.code}</code></button>`).join('')
+    : '<div class="none">No match</div>';
+}
+function openPicker(){
+  $('langSearch').value = ''; renderList();
+  $('langDlg').showModal();
+  $('langList').querySelector('[aria-selected=true]')?.scrollIntoView({ block:'center' });
+}
+$('langSearch').addEventListener('input', renderList);
+$('langList').addEventListener('click', e => {
+  const o = e.target.closest('.opt'); if (!o) return;
+  $('langDlg').close(); setLang(byCode(o.dataset.code), true);
+});
+$('lClose').onclick = () => $('langDlg').close();
 
 // ----- Korean romanization (Revised Romanization, letter by letter) -----
 const CHO=['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
@@ -337,10 +430,9 @@ $('clear').onclick = () => { const d = $('confirm'); if (d.showModal) d.showModa
 $('cNo').onclick = () => $('confirm').close();
 $('cYes').onclick = () => { $('confirm').close(); ta.value=''; live.textContent=''; refresh(); toast('Cleared'); };
 
+renderRow();
 setLang(lang, false);
 refresh();
-// keep the chosen language tab in view
-document.querySelector('.lang[aria-checked=true]')?.scrollIntoView({ inline:'nearest', block:'nearest' });
 }
 </script>
 </body>

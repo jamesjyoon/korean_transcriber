@@ -1,11 +1,13 @@
-# Transcribe — speech to text in 6 languages
+# Transcribe — speech to text in 40+ languages
 
 An iPhone-friendly web app that turns speech into text and sends it by Gmail, text message or the share sheet.
 
 **Open it:** https://jamesjyoon.github.io/korean_transcriber/
 
 ## Languages
-English · Español · 中文 · Français · 한국어 · 日本語 — tap a tab to switch (the app remembers your choice).
+41 languages and regional variants, including English (US/UK/AU/IN), Spanish (Spain/Mexico/US), Chinese (Simplified/Traditional), Cantonese, French (France/Canada), Korean, Japanese, German, Italian, Portuguese (Brazil/Portugal), Russian, Ukrainian, Arabic, Hebrew, Hindi, Vietnamese, Thai, Indonesian, Malay, Turkish, Dutch, Polish, Swedish, Danish, Norwegian, Finnish, Greek, Czech, Slovak, Hungarian, Romanian, Croatian and Catalan.
+
+Tap a tab to switch, or **All** to search the full list — languages you pick are added to the tab row. Each language must be supported by your iPhone's dictation (Settings → General → Keyboard → Dictation Languages).
 
 ## Install on iPhone
 1. Open the link in **Safari**.
