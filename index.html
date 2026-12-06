@@ -1,25 +1,25 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="받아쓰기">
+<meta name="apple-mobile-web-app-title" content="Transcribe">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <link rel="manifest" href="manifest.json">
-<title>받아쓰기</title>
+<title>Transcribe</title>
 <style>
 /*
-VOICE   calm, practical: a pocket notepad that listens
-IDEA    a reporter's notepad with one big red record button
-PICTURE the live transcript itself fills the screen; the red mic is the anchor
-COLOUR  white paper / near-black night, taegeuk red #c8102e for record, blue #0047a0 for send
-LAYOUT  header, transcript (flex fill), live line, mic + actions pinned to bottom above safe area
+VOICE   calm, practical: a pocket notepad that listens in six languages
+IDEA    a reporter's notepad with a row of language tabs and one big record button
+PICTURE the live transcript fills the screen; the red mic anchors the bottom
+COLOUR  white paper / near-black night, record red #c8102e, send blue #0047a0
+LAYOUT  header, language tabs (scrolling row), transcript (flex fill), mic + actions above safe area
 */
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#121418);--paper:light-dark(#f7f6f3,#1b1e24);--ink:light-dark(#17181c,#eceef2);
@@ -32,18 +32,25 @@ LAYOUT  header, transcript (flex fill), live line, mic + actions pinned to botto
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);
-  font:17px/1.6 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  font:17px/1.6 -apple-system,"Apple SD Gothic Neo","Hiragino Sans","PingFang SC","Noto Sans KR","Noto Sans JP","Noto Sans SC",system-ui,sans-serif;
   display:flex;flex-direction:column;overflow:hidden;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-header{display:flex;align-items:center;gap:10px;padding:12px 18px 8px}
+header{display:flex;align-items:center;gap:8px;padding:12px 18px 6px}
 header h1{margin:0;font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
 header h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0}
 header .sp{flex:1}
 .chip{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);
-  border-radius:999px;padding:6px 12px;min-height:36px}
+  border-radius:999px;padding:6px 12px;min-height:36px;white-space:nowrap}
 .chip:disabled{opacity:.4}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.sheet{flex:1;display:flex;flex-direction:column;margin:4px 14px 0;background:var(--paper);
+.langs{display:flex;gap:8px;overflow-x:auto;padding:6px 14px 8px;scrollbar-width:none;scroll-snap-type:x proximity}
+.langs::-webkit-scrollbar{display:none}
+.lang{flex:none;scroll-snap-align:start;font:inherit;font-size:15px;border:1px solid var(--line);background:var(--bg);
+  color:var(--ink);border-radius:12px;padding:6px 12px;min-height:44px;display:flex;align-items:center;gap:6px}
+.lang b{font-weight:600}.lang span{font-size:12px;color:var(--muted)}
+.lang[aria-checked=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lang[aria-checked=true] span{color:rgba(255,255,255,.8)}
+.sheet{flex:1;display:flex;flex-direction:column;margin:2px 14px 0;background:var(--paper);
   border:1px solid var(--line);border-radius:18px;overflow:hidden}
 textarea{flex:1;width:100%;border:0;outline:0;resize:none;background:transparent;color:var(--ink);
   font:inherit;font-size:20px;line-height:1.65;padding:18px 18px 8px}
@@ -71,28 +78,32 @@ body.show-roman #roman{display:block}
 @keyframes ring{from{transform:scale(.9);opacity:.9}to{transform:scale(1.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){#mic.on::before{animation:none;opacity:.6}}
 #send{background:var(--blue);color:var(--blue-ink);border-radius:14px;padding:6px 10px}
-button:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .toast{position:fixed;left:50%;bottom:calc(130px + env(safe-area-inset-bottom));transform:translateX(-50%);
   background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;
-  transition:opacity .2s;pointer-events:none}
+  transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
-dialog{border:0;border-radius:18px;padding:22px;max-width:340px;background:var(--bg);color:var(--ink)}
+dialog{border:0;border-radius:18px;padding:22px;width:min(340px,90vw);background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.4)}
 dialog p{margin:0 0 18px}dialog .row{display:flex;gap:10px;justify-content:flex-end}
 dialog button{font:inherit;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--paper);color:var(--ink)}
-dialog button.danger{background:var(--red);color:#fff}
+dialog button.danger{background:var(--red);color:#fff}dialog button.go{background:var(--blue);color:#fff}
+dialog input{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+  background:var(--paper);color:var(--ink);margin-bottom:16px}
 </style>
 </head>
 <body>
 <header>
-  <h1>받아쓰기<small>Korean transcriber</small></h1>
+  <h1>Transcribe<small id="sub">Speak · it types</small></h1>
   <span class="sp"></span>
-  <button class="chip" id="romanBtn" aria-pressed="false">Aa 로마자</button>
-  <button class="chip" id="clear" aria-label="지우기 Clear">지우기</button>
+  <button class="chip" id="romanBtn" aria-pressed="false" hidden>Aa Romaja</button>
+  <button class="chip" id="clear" aria-label="Clear">Clear</button>
 </header>
 
+<div class="langs" id="langs" role="radiogroup" aria-label="Language"></div>
+
 <div class="sheet">
-  <textarea id="text" placeholder="빨간 버튼을 누르고 한국어로 말하세요.&#10;Tap the red button and speak Korean.&#10;&#10;직접 입력하거나 키보드의 🎤 받아쓰기도 사용할 수 있어요." autocapitalize="off" spellcheck="false"></textarea>
+  <textarea id="text" autocapitalize="sentences" spellcheck="false"></textarea>
   <div id="live" aria-live="polite"></div>
   <div id="roman"></div>
 </div>
@@ -101,47 +112,81 @@ dialog button.danger{background:var(--red);color:#fff}
 
 <div class="dock">
   <div class="side">
-    <button class="act" id="copy" aria-label="복사 Copy">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>복사</button>
-    <button class="act" id="share" aria-label="공유 Share">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>공유</button>
+    <button class="act" id="copy" aria-label="Copy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>Copy</button>
+    <button class="act" id="share" aria-label="Share">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Share</button>
   </div>
-  <button id="mic" aria-label="녹음 시작 Start">
+  <button id="mic" aria-label="Start recording">
     <svg class="i-mic" viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <svg class="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5"/></svg>
   </button>
   <div class="side r">
-    <button class="act" id="gmail" aria-label="Gmail로 보내기 Send with Gmail">
+    <button class="act" id="gmail" aria-label="Send with Gmail">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor"/><path d="M3.5 6.5 12 13l8.5-6.5" stroke="#c8102e"/></svg>Gmail</button>
-    <button class="act" id="send" aria-label="문자 보내기 Send as text">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>문자</button>
+    <button class="act" id="send" aria-label="Send as text message">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Text</button>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 <dialog id="mailDlg"><form id="mailForm">
-  <p style="margin-bottom:10px"><b>Gmail로 보내기</b><br><small style="color:var(--muted)">Send with Gmail — 받는 사람은 비워 둬도 돼요 (optional)</small></p>
-  <input id="mailTo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@gmail.com"
-    style="width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);margin-bottom:16px">
-  <div class="row"><button type="button" id="mNo">취소</button><button type="submit" class="danger" style="background:var(--blue)">Gmail 열기</button></div>
+  <p style="margin-bottom:10px"><b>Send with Gmail</b><br><small style="color:var(--muted)">Recipient is optional — you can add it in Gmail.</small></p>
+  <input id="mailTo" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="name@gmail.com">
+  <div class="row"><button type="button" id="mNo">Cancel</button><button type="submit" class="go">Open Gmail</button></div>
 </form></dialog>
-<dialog id="confirm"><p>모든 내용을 지울까요?<br><small style="color:var(--muted)">Clear the whole transcript?</small></p>
-  <div class="row"><button value="no" id="cNo">취소</button><button value="yes" class="danger" id="cYes">지우기</button></div></dialog>
+<dialog id="confirm"><p>Clear the whole transcript?</p>
+  <div class="row"><button id="cNo">Cancel</button><button class="danger" id="cYes">Clear</button></div></dialog>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const ta = $('text'), live = $('live'), statusEl = $('status'), micBtn = $('mic'), romanEl = $('roman');
-const KEY = 'ko-transcriber-text';
 
-// ----- storage -----
+// ----- languages -----
+const LANGS = [
+  { code:'en-US', name:'English',  en:'English',  spaced:true,  hint:'Tap the red button and start speaking.' },
+  { code:'es-ES', name:'Español',  en:'Spanish',  spaced:true,  hint:'Toca el botón rojo y empieza a hablar.' },
+  { code:'zh-CN', name:'中文',      en:'Chinese',  spaced:false, hint:'点击红色按钮，开始说话。' },
+  { code:'fr-FR', name:'Français', en:'French',   spaced:true,  hint:'Appuyez sur le bouton rouge et parlez.' },
+  { code:'ko-KR', name:'한국어',     en:'Korean',   spaced:true,  hint:'빨간 버튼을 누르고 말하세요.' },
+  { code:'ja-JP', name:'日本語',     en:'Japanese', spaced:false, hint:'赤いボタンを押して話してください。' }
+];
 const store = {
-  get(){ try { return localStorage.getItem(KEY) || ''; } catch { return ''; } },
-  set(v){ try { localStorage.setItem(KEY, v); } catch {} }
+  get(k, d=''){ try { return localStorage.getItem(k) ?? d; } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch {} }
 };
-ta.value = store.get();
+const TEXT_KEY='transcribe-text', LANG_KEY='transcribe-lang', MAIL_KEY='transcribe-mailto';
+// carry over text from the earlier Korean-only version
+if (!store.get(TEXT_KEY) && store.get('ko-transcriber-text')) store.set(TEXT_KEY, store.get('ko-transcriber-text'));
+if (!store.get(MAIL_KEY) && store.get('ko-transcriber-mailto')) store.set(MAIL_KEY, store.get('ko-transcriber-mailto'));
 
-// ----- romanization (Revised Romanization, letter by letter) -----
+let lang = LANGS.find(l => l.code === store.get(LANG_KEY)) || LANGS[0];
+
+$('langs').innerHTML = LANGS.map(l =>
+  `<button class="lang" role="radio" data-code="${l.code}" aria-checked="false"><b>${l.name}</b>${l.name!==l.en?`<span>${l.en}</span>`:''}</button>`
+).join('');
+$('langs').addEventListener('click', e => {
+  const b = e.target.closest('.lang'); if (!b) return;
+  setLang(LANGS.find(l => l.code === b.dataset.code), true);
+});
+function setLang(l, user){
+  const changed = l !== lang; lang = l; store.set(LANG_KEY, l.code);
+  for (const b of document.querySelectorAll('.lang')) b.setAttribute('aria-checked', b.dataset.code === l.code);
+  document.documentElement.lang = l.code.slice(0,2);
+  ta.lang = l.code;
+  ta.placeholder = l.hint + '\n\nYou can also type, or use the 🎤 key on your keyboard.';
+  $('sub').textContent = l.en + ' · ' + l.code;
+  const ko = l.code === 'ko-KR';
+  $('romanBtn').hidden = !ko;
+  if (!ko && document.body.classList.contains('show-roman')) $('romanBtn').click();
+  if (user && changed){
+    toast(l.name);
+    if (want){ restarting = true; rec && rec.stop(); }   // restart listening in the new language
+  }
+}
+
+// ----- Korean romanization (Revised Romanization, letter by letter) -----
 const CHO=['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
 const JUNG=['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
 const JONG=['','k','k','k','n','n','n','t','l','k','m','l','l','l','p','l','m','p','p','t','t','ng','t','t','k','t','p','t'];
@@ -156,50 +201,52 @@ function romanize(s){
   }
   return o;
 }
-function refresh(){
-  store.set(ta.value);
-  if (document.body.classList.contains('show-roman')) romanEl.textContent = romanize(ta.value) || '—';
-  const empty = !ta.value.trim();
-  for (const id of ['copy','share','send','clear','gmail']) $(id).disabled = empty;
-}
-ta.addEventListener('input', refresh);
 $('romanBtn').onclick = e => {
   const on = document.body.classList.toggle('show-roman');
   e.currentTarget.setAttribute('aria-pressed', on); refresh();
 };
 
-// ----- feedback -----
-let tt;
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1800); }
-function setStatus(msg, err){ statusEl.textContent = msg; statusEl.className = err ? 'err' : ''; }
-
-// ----- append recognized text -----
+// ----- text -----
+ta.value = store.get(TEXT_KEY);
+function refresh(){
+  store.set(TEXT_KEY, ta.value);
+  if (document.body.classList.contains('show-roman')) romanEl.textContent = romanize(ta.value) || '—';
+  const empty = !ta.value.trim();
+  for (const id of ['copy','share','send','clear','gmail']) $(id).disabled = empty;
+}
+ta.addEventListener('input', refresh);
 function append(text){
   text = text.trim(); if (!text) return;
   const v = ta.value;
-  ta.value = v + (v && !/[\s]$/.test(v) ? ' ' : '') + text;
+  const needSpace = v && !/\s$/.test(v) && (lang.spaced || /[A-Za-z0-9.,!?]$/.test(v));
+  ta.value = v + (needSpace ? ' ' : '') + text;
   ta.scrollTop = ta.scrollHeight;
   refresh();
 }
 
+// ----- feedback -----
+let tt;
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1600); }
+function setStatus(msg, err){ statusEl.textContent = msg; statusEl.className = err ? 'err' : ''; }
+
 // ----- speech recognition -----
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, want = false;
+let rec = null, want = false, restarting = false;
 const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 
 if (!SR){
   micBtn.disabled = true; micBtn.style.opacity = .4;
   setStatus(standalone
-    ? '홈 화면 앱에서는 음성 인식이 안 될 수 있어요. 키보드의 🎤 버튼을 쓰거나 Safari에서 여세요.'
-    : '이 브라우저는 음성 인식을 지원하지 않아요. 키보드의 🎤 받아쓰기를 사용하세요.', true);
+    ? 'Speech recognition may not work from the Home Screen app. Open it in Safari, or use the keyboard 🎤 key.'
+    : 'This browser has no speech recognition. Use the keyboard 🎤 key, or open in Safari/Chrome.', true);
 } else if (!isSecureContext){
-  setStatus('마이크는 https:// 주소에서만 작동해요. Mic needs an https:// address.', true);
+  setStatus('The microphone only works on an https:// address.', true);
 }
 
 function build(){
   const r = new SR();
-  r.lang = 'ko-KR'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
-  r.onstart = () => setStatus('듣는 중… Listening');
+  r.lang = lang.code; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  r.onstart = () => setStatus('Listening · ' + lang.name);
   r.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++){
@@ -210,18 +257,22 @@ function build(){
   };
   r.onerror = e => {
     const m = {
-      'not-allowed':'마이크 권한이 꺼져 있어요. 설정 › Safari › 마이크에서 허용하세요.',
-      'service-not-allowed':'음성 인식이 꺼져 있어요. 설정 › Siri에서 받아쓰기/Siri를 켜세요.',
-      'audio-capture':'마이크를 찾을 수 없어요.',
-      'network':'네트워크 오류 — 인터넷 연결을 확인하세요.',
-      'no-speech':'말소리가 들리지 않아요…'
+      'not-allowed':'Microphone is off. Allow it in Settings › Apps › Safari › Microphone.',
+      'service-not-allowed':'Speech recognition is off. Turn on Siri or Dictation in Settings.',
+      'audio-capture':'No microphone found.',
+      'network':'Network error — check your internet connection.',
+      'no-speech':'Didn’t hear anything…',
+      'language-not-supported':'This language isn’t supported on this device.'
     };
-    if (['not-allowed','service-not-allowed','audio-capture'].includes(e.error)) want = false;
-    if (e.error !== 'aborted') setStatus(m[e.error] || ('오류: ' + e.error), e.error !== 'no-speech');
+    if (['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)) want = false;
+    if (e.error !== 'aborted') setStatus(m[e.error] || ('Error: ' + e.error), e.error !== 'no-speech');
   };
   r.onend = () => {
     if (live.textContent) { append(live.textContent); live.textContent = ''; }
-    if (want){ try { r.start(); return; } catch {} }
+    if (want){
+      if (restarting){ restarting = false; rec = build(); }
+      try { rec.start(); return; } catch {}
+    }
     want = false; ui();
     if (!statusEl.classList.contains('err')) setStatus('');
   };
@@ -229,38 +280,36 @@ function build(){
 }
 function ui(){
   micBtn.classList.toggle('on', want);
-  micBtn.setAttribute('aria-label', want ? '정지 Stop' : '녹음 시작 Start');
+  micBtn.setAttribute('aria-label', want ? 'Stop' : 'Start recording');
 }
 micBtn.onclick = () => {
   if (want){ want = false; rec && rec.stop(); ui(); return; }
   ta.blur();
-  want = true; rec = build();
+  want = true; restarting = false; rec = build();
   try { rec.start(); } catch (err) { want = false; setStatus(String(err.message || err), true); }
   ui();
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden && want){ want = false; rec && rec.stop(); ui(); } });
 
-// ----- actions -----
+// ----- sending -----
 const body = () => ta.value.trim();
-$('copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(body()); toast('복사했어요 · Copied'); }
-  catch { ta.focus(); ta.select(); toast('길게 눌러 복사하세요'); }
-};
-$('send').onclick = () => {
-  // iOS uses "sms:&body=", Android "sms:?body="
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  location.href = 'sms:' + (ios ? '&' : '?') + 'body=' + encodeURIComponent(body());
-};
-$('share').onclick = async () => {
-  if (navigator.share){
-    try { await navigator.share({ text: body() }); } catch {}
-  } else $('copy').onclick();
-};
-// Gmail: open the Gmail app (googlegmail://), fall back to Gmail on the web. Never uses the default Mail app.
-const MAILKEY = 'ko-transcriber-mailto';
 const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = /Android/.test(navigator.userAgent);
-function subject(){ const d = new Date(); return `받아쓰기 ${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`; }
+function subject(){ const d = new Date(); return `Transcript (${lang.en}) ${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(body()); toast('Copied'); }
+  catch { ta.focus(); ta.select(); toast('Press and hold to copy'); }
+};
+$('send').onclick = () => {
+  location.href = 'sms:' + (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(body());
+};
+$('share').onclick = async () => {
+  if (navigator.share){ try { await navigator.share({ title: subject(), text: body() }); } catch {} }
+  else $('copy').onclick();
+};
+
+// Gmail: open the Gmail app (googlegmail://), fall back to Gmail on the web. Never uses the default Mail app.
 function openGmail(to){
   const e = encodeURIComponent, su = subject(), b = body();
   const web = `https://mail.google.com/mail/?view=cm&fs=1&to=${e(to)}&su=${e(su)}&body=${e(b)}`;
@@ -271,32 +320,27 @@ function openGmail(to){
     const t = setTimeout(() => { if (!document.hidden) location.href = web; }, 1500);
     document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
     location.href = app;
-  } else {
-    if (!window.open(web, '_blank')) location.href = web;
-  }
+  } else if (!window.open(web, '_blank')) location.href = web;
 }
 $('gmail').onclick = () => {
-  const d = $('mailDlg');
-  try { $('mailTo').value = localStorage.getItem(MAILKEY) || ''; } catch {}
-  if (d.showModal) d.showModal(); else openGmail('');
+  $('mailTo').value = store.get(MAIL_KEY);
+  const d = $('mailDlg'); if (d.showModal) d.showModal(); else openGmail('');
 };
 $('mNo').onclick = () => $('mailDlg').close();
 $('mailForm').onsubmit = ev => {
   ev.preventDefault();
   const to = $('mailTo').value.trim();
-  try { localStorage.setItem(MAILKEY, to); } catch {}
-  $('mailDlg').close();
-  openGmail(to);
+  store.set(MAIL_KEY, to); $('mailDlg').close(); openGmail(to);
 };
 
-$('clear').onclick = () => {
-  const d = $('confirm');
-  if (d.showModal) d.showModal(); else { ta.value=''; refresh(); }
-};
+$('clear').onclick = () => { const d = $('confirm'); if (d.showModal) d.showModal(); else { ta.value=''; refresh(); } };
 $('cNo').onclick = () => $('confirm').close();
-$('cYes').onclick = () => { $('confirm').close(); ta.value=''; live.textContent=''; refresh(); toast('지웠어요 · Cleared'); };
+$('cYes').onclick = () => { $('confirm').close(); ta.value=''; live.textContent=''; refresh(); toast('Cleared'); };
 
+setLang(lang, false);
 refresh();
+// keep the chosen language tab in view
+document.querySelector('.lang[aria-checked=true]')?.scrollIntoView({ inline:'nearest', block:'nearest' });
 }
 </script>
 </body>
