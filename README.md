@@ -1,13 +1,8 @@
-# Transcribe — speech to text in 40+ languages
+# 받아쓰기 · Korean Transcriber
 
-An iPhone-friendly web app that turns speech into text and sends it by Gmail, text message or the share sheet.
+An iPhone-friendly web app that turns spoken Korean into text and sends it by text message.
 
 **Open it:** https://jamesjyoon.github.io/korean_transcriber/
-
-## Languages
-41 languages and regional variants, including English (US/UK/AU/IN), Spanish (Spain/Mexico/US), Chinese (Simplified/Traditional), Cantonese, French (France/Canada), Korean, Japanese, German, Italian, Portuguese (Brazil/Portugal), Russian, Ukrainian, Arabic, Hebrew, Hindi, Vietnamese, Thai, Indonesian, Malay, Turkish, Dutch, Polish, Swedish, Danish, Norwegian, Finnish, Greek, Czech, Slovak, Hungarian, Romanian, Croatian and Catalan.
-
-Tap a tab to switch, or **All** to search the full list — languages you pick are added to the tab row. Each language must be supported by your iPhone's dictation (Settings → General → Keyboard → Dictation Languages).
 
 ## Install on iPhone
 1. Open the link in **Safari**.
@@ -15,11 +10,11 @@ Tap a tab to switch, or **All** to search the full list — languages you pick a
 3. Tap the red button and allow the microphone.
 
 ## Features
-- Live speech-to-text (uses the browser's built-in speech recognition)
+- Live Korean speech-to-text (uses the browser's built-in speech recognition)
+- **문자** — opens Messages with the transcript filled in
 - **Gmail** — opens the Gmail app (or Gmail on the web) with the transcript filled in; never uses the default Mail/Outlook app
-- **Text** — opens Messages with the transcript filled in
-- **Share** — share sheet (KakaoTalk, WhatsApp, Notes…)
+- **공유** — share sheet (KakaoTalk, Mail, Notes…)
 - Editable transcript, saved on the device
-- Korean romanization toggle (letter-by-letter Revised Romanization)
+- Optional romanization (letter-by-letter Revised Romanization)
 
 If the mic button is greyed out in the Home Screen app, open the link in Safari, or use the keyboard's 🎤 dictation key.
